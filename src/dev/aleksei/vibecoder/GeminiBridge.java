@@ -41,6 +41,7 @@ final class GeminiBridge {
   private final WebView web;
   private final Handler ui = new Handler(Looper.getMainLooper());
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
+  private final GeminiKeyStore keyStore;
   private volatile String apiKey;
   private boolean closed;
   private AlertDialog configDialog;
@@ -64,6 +65,8 @@ final class GeminiBridge {
   GeminiBridge(Activity activity, WebView web) {
     this.activity = activity;
     this.web = web;
+    this.keyStore = new GeminiKeyStore(activity);
+    this.apiKey = keyStore.load();
   }
 
   @JavascriptInterface public boolean isConfigured() {
@@ -89,10 +92,11 @@ final class GeminiBridge {
           .setTitle("Gemini 3.5 Flash-Lite")
           .setMessage("Только когда ты сам отправишь сообщение в режиме Gemini, его текст уйдёт Google. "
               + "Запросы расходуют квоту твоего ключа и могут быть платными. Не отправляй личные данные. "
-              + "Ключ остаётся в памяти приложения до его закрытия или отключения.")
+              + "Ключ хранится зашифрованным на этом устройстве. Удалить его можно через настройки Gemini.")
           .setView(container)
           .setPositiveButton("Подключить", null)
           .setNegativeButton("Отмена", null)
+          .setNeutralButton("Удалить ключ", null)
           .create();
       configDialog = dialog;
       dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -103,6 +107,13 @@ final class GeminiBridge {
       Window window = dialog.getWindow();
       if (window != null) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
       dialog.show();
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(new View.OnClickListener() {
+        @Override public void onClick(View v) {
+        if (!keyStore.clear()) { keyInput.setError("Не получилось удалить ключ. Попробуй ещё раз."); return; }
+        apiKey = null;
+        finishActive("Gemini отключён.", true);
+        dialog.dismiss();
+      }});
       dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
         @Override public void onClick(View v) {
         String candidate = keyInput.getText().toString().trim();
@@ -110,19 +121,11 @@ final class GeminiBridge {
           keyInput.setError("Проверь ключ: вставь только сам ключ Gemini API.");
           return;
         }
+        if (!keyStore.save(candidate)) { keyInput.setError("Телефон не смог защитить ключ. Ключ не сохранён."); return; }
         finishActive("Ключ Gemini изменён.", true);
         apiKey = candidate;
         dialog.dismiss();
       }});
-    }});
-  }
-
-  @JavascriptInterface public void clear() {
-    ui.post(new Runnable() { @Override public void run() {
-      if (closed) return;
-      apiKey = null;
-      if (configDialog != null) configDialog.dismiss();
-      finishActive("Gemini отключён.", true);
     }});
   }
 

@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const code=["payments.js","game.js"].map(p=>fs.readFileSync(__dirname+"/assets/"+p,"utf8")).join("\n");
+const code=["payments.js","life.js","game.js"].map(p=>fs.readFileSync(__dirname+"/assets/"+p,"utf8")).join("\n");
 function load(old){
  const store=old?{"vibecoder-0.1-save":JSON.stringify(old)}:{};
  const elements={};const drawing={fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}};
@@ -9,7 +9,6 @@ function load(old){
  return {run,elements,act:x=>run("action("+JSON.stringify(x)+")"),state:()=>JSON.parse(run("JSON.stringify(s)"))};
 }
 const g=load(),{act,state,run}=g;
-run("scene()");
 act("job:1");act("list");assert.equal(state().project,null);assert.equal(state().market.listed,false);
 act("shift:0");act("shift:1");assert.equal(state().money,1200);assert.equal(state().energy,3);
 function ship(id){
