@@ -1,0 +1,11 @@
+const assert=require("node:assert/strict"), H=require("./assets/neighborhood.js");
+const s={day:1,money:300,energy:4,tier:0,life:{fatigue:3}};
+assert(!H.get(s,600));s.day=3;
+assert.match(H.next(s),/Кофе/);
+assert(!H.choose(s,"meet",50).ok);assert.equal(s.money,300);
+const x=H.choose(s,"meet",75);assert(x.ok);assert.equal(x.time,60);assert.equal(s.money,140);assert.equal(s.energy,5);assert.equal(s.life.fatigue,1);
+assert.equal(H.summary(s).ties,2);assert(!H.choose(s,"meet",500).ok);assert(!H.get(s,500));
+s.day=8;assert(H.get(s,600).options.find(x=>x.id==="pro").disabled);assert(H.choose(s,"diy",80).ok);
+s.day=40;assert(!H.get(s,600));assert.equal(H.summary(JSON.parse(JSON.stringify(s))).diary.length,2);
+assert(H.get({day:42,tier:0,money:300,energy:6},60).options.find(x=>x.id==="dry").disabled===false);
+console.log("Passed: timed life messages, consequences, history, no repeat or backlog, capped choices.");

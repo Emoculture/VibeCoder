@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const code=["payments.js","life.js","game.js"].map(p=>fs.readFileSync(__dirname+"/assets/"+p,"utf8")).join("\n");
+const code=["payments.js","life.js","day.js","career.js","business.js","neighborhood.js","ranking.js","worklife.js","budget.js","skills.js","agenda.js","maintenance.js","launchlab.js","workspace.js","incidentlab.js","handbook.js","game.js"].map(p=>fs.readFileSync(__dirname+"/assets/"+p,"utf8")).join("\n");
 function load(old){
  const store=old?{"vibecoder-0.1-save":JSON.stringify(old)}:{};
  const elements={};const drawing={fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}};
