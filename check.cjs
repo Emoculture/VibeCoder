@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const code=["payments.js","life.js","day.js","career.js","business.js","neighborhood.js","ranking.js","worklife.js","budget.js","skills.js","agenda.js","maintenance.js","launchlab.js","workspace.js","incidentlab.js","handbook.js","game.js"].map(p=>fs.readFileSync(__dirname+"/assets/"+p,"utf8")).join("\n");
+const code=["payments.js","life.js","housing.js","day.js","career.js","business.js","neighborhood.js","ranking.js","worklife.js","budget.js","skills.js","agenda.js","maintenance.js","launchlab.js","workspace.js","incidentlab.js","studioteam.js","releasecycle.js","roadbook.js","handbook.js","game.js"].map(p=>fs.readFileSync(__dirname+"/assets/"+p,"utf8")).join("\n");
 function load(old){
  const store=old?{"vibecoder-0.1-save":JSON.stringify(old)}:{};
  const elements={};const drawing={fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}};
@@ -50,4 +50,16 @@ act("rent");assert.equal(state().arrears,0);
 const end=state().licenses[1];while(state().day<end)act("next");assert.equal(state().licenses[1],undefined);
 const old=load({day:3,money:6750,energy:5,tokens:13,rep:4,xp:44,plan:1,until:12,tier:0,project:null,releases:[],done:2});
 assert.equal(old.state().money,6750);assert.equal(old.state().licenses[1],12);assert.equal(old.state().tokens,7);
+const household=load();
+household.run('s.day=24;s.rentDue=31;s.money=7400;s.budget.rent=4150;');
+household.act("housing:yard");
+assert.equal(household.state().money,6850);
+assert.equal(household.state().life.ledger.find(x=>x.category==="housing").delta,-550);
+household.run('s.day=62;');
+household.act("next");
+assert.equal(household.state().arrears,4150);
+assert.equal(household.state().rentDue,93);
+household.act("rent");
+assert.equal(household.state().arrears,0);
+assert.equal(household.state().housing.id,"yard");
 console.log("Passed: rent arrears and payment, ordinary shift, portfolio/stars, delayed clients, chat/offline + mock Gemini, coding, API-only and 31-day subscription, save migration.");

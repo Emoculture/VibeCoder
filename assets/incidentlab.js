@@ -91,7 +91,7 @@ const VibeIncidentLab=(()=>{
  function upcoming(s){
    const x=summary(s);
    return x?[{id:"hosting-incident:"+x.index+":"+x.opened,day:x.due-1,label:"Последний день переключить хостинг · "+x.name,
-     detail:"Провайдер восстановится в день "+x.due+". Если ждать, часть пользователей уйдёт.",amount:0,kind:"hosting-incident"}]:[];
+     detail:"Провайдер восстановится в день "+x.due+". Если ждать, часть пользователей уйдёт.",amount:0,kind:"hosting-incident",route:"hosting:"+x.index}]:[];
  }
  return {next,summary,act,upcoming,history};
 })();

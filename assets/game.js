@@ -19,7 +19,9 @@ const products=[
 const demos=[["Таймер для работы",8,0,0],["Страница портфолио",10,0,0],["Конвертер файлов",13,0,0],["Мини-игра для браузера",16,0,0]];
 const shifts=[["Курьер",900,3],["Смена на складе",1350,5],["Поддержка в магазине",1050,4]];
 const upgrades=[["Комната",0,0],["Домашний офис",4300,2],["Своя студия",12000,5]];
-const RENT=5400,MONTH=31;
+const MONTH=VibeHousing.TERM;
+const rent=()=>VibeHousing.rent(s);
+const daySummary=()=>VibeDay.summary(s,VibeHousing.sleep(s));
 const fresh=()=>({version:3,day:1,money:300,energy:6,rep:0,xp:0,plan:0,until:0,tokens:4,licenses:{},remaining:{},tier:0,project:null,releases:[],done:0,log:"",won:false,
  rentDue:31,arrears:0,shiftDay:0,repo:[],market:{listed:false,next:0,serial:0,offers:[]}});
 const key="vibecoder-0.1-save";
@@ -41,14 +43,15 @@ try {
  }
 }catch{}
 VibePay.init(s);
-VibeLife.init(s);VibeDay.init(s);VibeCareer.init(s);VibeHome.init(s);VibeRank.init(s);VibeWork.init(s);VibeBudget.init(s);VibeSkills.init(s);VibeBiz.init(s);VibeAgenda.init(s);VibeMaintenance.init(s);VibeWorkspace.init(s);
+VibeLife.init(s);VibeDay.init(s);VibeCareer.init(s);VibeHome.init(s);VibeRank.init(s);VibeWork.init(s);VibeBudget.init(s);VibeSkills.init(s);VibeBiz.init(s);VibeAgenda.init(s);VibeMaintenance.init(s);VibeWorkspace.init(s);VibeRank.check(s);VibeRoadbook.capture(s);
 if(continuing && typeof s.tourDone!=="boolean") s.tourDone=s.day>1||!!s.project||s.repo.length>0;
 const hasSub=i=>i===0||s.licenses[i]>s.day;
 const accessible=i=>i===0||s.pay.vpn&&(hasSub(i)||VibePay.apiBalance(s,i)>0);
 if(!accessible(s.plan)) {s.plan=0;s.until=0;s.tokens=plans[0].cap;}
 s.remaining[s.plan]=s.tokens;
-let activity="",activityUntil=0, simTab="today", agendaFocus=0, workMode="tasks", profileMode="repos", tipOpen=false, guidePage="", handbookFocus=false, selectedProduct=-1, scrollProduct=false;
-let sceneDay=VibeDay.summary(s), scenePlace="home";
+let activity="",activityUntil=0, simTab="today", agendaFocus=0, workMode="tasks", profileMode="repos", tipOpen=false, guidePage="", handbookFocus=false, selectedProduct=-1, scrollProduct=false, scrollBudget=false;
+let teamOpen=false,teamProduct=0,teamScope="entry", releaseBoard=-1, agendaTarget="";
+let sceneDay=daySummary(), scenePlace="home";
 let tab="work", feed="code", notice="", mood=0, confirmReset=false, scrollNext=false;
 const fmt=n=>n.toLocaleString("ru-RU")+" ₽";
 const count=n=>n.toLocaleString("ru-RU");
@@ -103,11 +106,13 @@ function tomorrow(){
  s.money-=hosting;VibeLife.record(s,-hosting,"Хостинг продуктов","hosting");
  let log=result.gross?"Приложения принесли "+fmt(result.gross)+"; хостинг "+fmt(hosting)+".":"Новый день. Энергия восстановлена.";
  if(result.message)log+=" "+result.message;
+ const teamReport=VibeTeam.next(s);if(teamReport)log+=" "+teamReport;
+ const pilot=VibeReleaseCycle.today(s);if(pilot)log+=" "+pilot;
  const payroll=VibeWork.collect(s);if(payroll){s.money+=payroll;VibeLife.record(s,payroll,"Недельная зарплата","payroll");log+=" Пришла зарплата: "+fmt(payroll)+".";}
  for(const e of VibeCareer.settle(s)){s.money+=e.amount;VibeLife.record(s,e.amount,"Оплачен счёт: "+e.name,"invoice");log+=" Клиент оплатил "+fmt(e.amount)+" за «"+e.name+"».";}
- while(s.day>s.rentDue){s.arrears+=RENT;s.rentDue+=MONTH;log+=" Аренда просрочена: "+fmt(s.arrears)+" долга.";}
+ while(s.day>s.rentDue){s.arrears+=rent();s.rentDue+=MONTH;log+=" Аренда просрочена: "+fmt(s.arrears)+" долга.";}
  const lifeLog=VibeLife.next(s);if(lifeLog)log+=" "+lifeLog;
- const morning=VibeDay.next(s);if(morning)log+=" "+morning;
+ const morning=VibeDay.next(s,VibeHousing.sleep(s));if(morning)log+=" "+morning;
  VibeWorkspace.next(s);
  const hostIncident=VibeIncidentLab.next(s);
  if(hostIncident.effect)applyHostIncident(hostIncident.effect);
@@ -159,13 +164,29 @@ function action(id){
  if(!time.ok){write(time.message);render();return;}
  let performed=false;
  const balance=s.money, serial=VibeLife.init(s).serial;
- const labels={envelope:"Перевод между конвертом и кошельком",home:"Дом и личное",biz:"Управление продуктом",gear:"Оборудование",cash:"Досрочная оплата",rent:"Аренда",ship:"Оплата за заказ",shift:"Оплата за смену",upgrade:"Переезд",pay:"Расходы на ИИ",workspace:"Смена рабочего места",beta:"Закрытое тестирование",retain:"Проверка по договору поддержки",incidentlab:"Поддержка хостинга",maintain:"Обновление продукта",next:"Платежи и возвраты"};
+ const labels={envelope:"Перевод между конвертом и кошельком",home:"Дом и личное",biz:"Управление продуктом",gear:"Оборудование",cash:"Досрочная оплата",rent:"Аренда",housing:"Аренда и переезд",ship:"Оплата за заказ",shift:"Оплата за смену",upgrade:"Переезд",pay:"Расходы на ИИ",workspace:"Смена рабочего места",beta:"Закрытое тестирование",retain:"Проверка по договору поддержки",incidentlab:"Поддержка хостинга",maintain:"Обновление продукта",team:"Гонорар / возврат подрядчика",releasecycle:"Расходы на обновление продукта",next:"Платежи и возвраты"};
  if(id==="guide:done"){s.tourDone=true;write("");}
  else if(id==="guide:open"){s.tourDone=false;tab="work";workMode="tasks";tipOpen=false;scrollNext=true;write("");}
  else if(id==="rest"){const r=VibeLife.rest(s);write(r.message);performed=r.ok;}
  else if(id.startsWith("routine:")){const kind=id.slice(8),r=VibeDay.routine(s,kind);write(r.message);performed=r.ok;if(r.ok){activity=kind;activityUntil=Date.now()+1800;}}
  else if(id==="desk:agenda"){simTab="agenda";tab="work";workMode="home";tipOpen=false;agendaFocus=s.day;scrollNext=true;}
  else if(id.startsWith("journal:")){simTab=id.slice(8);tab="work";workMode="home";if(simTab==="agenda"&&(agendaFocus<s.day||agendaFocus>s.day+6))agendaFocus=s.day;}
+ else if(id.startsWith("agenda:open:")){
+   const route=id.slice(12);
+   if(weekDates().some(day=>day.events.some(x=>x.route===route))){
+     const [,raw]=route.split(":"),i=+raw;
+     tipOpen=false;scrollNext=false;
+     if(route==="rent"||route==="housing"){
+       tab="work";workMode="home";agendaTarget=route==="rent"?".rent-board h2":".housing-board h2";
+     } else if(route==="team"){
+       tab="studio";teamOpen=true;agendaTarget=".team-board h2";
+     } else if(s.releases[i]&&Number.isSafeInteger(i)&&i>=0){
+       tab="studio";teamOpen=false;selectedProduct=i;
+       if(route.startsWith("pilot:"))releaseBoard=i;
+       agendaTarget=route.startsWith("pilot:")?".cycle-board h3":".service-beacon h3";
+     }
+   }
+ }
  else if(id.startsWith("agenda:day:")){
    const d=+id.split(":")[2];if(Number.isInteger(d)&&d>=s.day&&d<=s.day+6)agendaFocus=d;
  }
@@ -174,9 +195,43 @@ function action(id){
  }
  else if(id==="audio"&&typeof VibeSound!=="undefined"){write(VibeSound.toggle()?"Звуки игры включены.":"Звуки игры выключены.");}
  else if(id.startsWith("workspace:")){
-   const k=id.slice(10),d=VibeDay.summary(s),r=VibeWorkspace.choose(s,k,{clock:d.clock,weather:d.weather});
+   const k=id.slice(10),d=daySummary(),r=VibeWorkspace.choose(s,k,{clock:d.clock,weather:d.weather});
    write(r.message);
    if(r.ok){VibeDay.elapse(s,"Дорога: "+r.label,r.travel);activity="walk";activityUntil=Date.now()+1400;}
+ }
+ else if(id==="studio:team"||id.startsWith("studio:team:")){
+   teamOpen=true;tab="studio";scrollNext=true;
+   if(id.startsWith("studio:team:")){const i=+id.slice(12);if(Number.isInteger(i)&&s.releases[i])teamProduct=i;}
+ }
+ else if(id==="studio:overview"){teamOpen=false;tab="studio";scrollNext=true;}
+ else if(id.startsWith("team:product:")){
+   const i=+id.slice(13);if(Number.isInteger(i)&&s.releases[i])teamProduct=i;
+ }
+ else if(id.startsWith("team:scope:")){
+   const scope=id.slice(11);if(["entry","quality","help"].includes(scope))teamScope=scope;
+ }
+ else if(id.startsWith("releaseboard:")){
+   const i=+id.slice(13);if(Number.isInteger(i)&&s.releases[i])releaseBoard=releaseBoard===i?-1:i;
+ }
+ else if(id.startsWith("releasecycle:")){
+   const [_,index,mode,brief]=id.split(":");
+   const r=VibeReleaseCycle.act(s,+index,mode,brief,daySummary().minutesLeft);
+   write(r.message);performed=r.ok;
+   if(r.ok){VibeDay.elapse(s,r.label,r.minutes,"work");VibeLife.effort(s,"qa");activity="qa";activityUntil=Date.now()+1400;}
+ }
+ else if(id.startsWith("team:")){
+   const [,type,indexOrId,scope,person]=id.split(":");
+   const q=type==="hire"?{type,index:+indexOrId,scope,person}:{type,id:+indexOrId};
+   const r=VibeTeam.act(s,q,daySummary().minutesLeft);
+   write(r.message);performed=r.ok;
+   if(r.ok&&r.minutes){VibeDay.elapse(s,r.label,r.minutes,"work");VibeLife.effort(s,"qa");activity="qa";activityUntil=Date.now()+1400;}
+ }
+ else if(id.startsWith("roadbook:path:")){VibeRoadbook.select(s,id.slice(14));workMode="roadbook";tab="work";}
+ else if(id.startsWith("roadbook:go:")){
+   const dest=id.slice(12);
+   if(dest==="profile"||dest==="rank"){tab="profile";profileMode=dest==="rank"?"rank":"repos";scrollNext=true;}
+   else if(dest==="market"){tab="jobs";feed="code";scrollNext=true;}
+   else if(dest==="budget"||dest==="studio"){tab="studio";teamOpen=false;selectedProduct=-1;scrollNext=true;if(dest==="budget")scrollBudget=true;}
  }
  else if(id.startsWith("workmode:")){workMode=id.slice(9);tab="work";tipOpen=false;scrollNext=true;}
  else if(id==="tip"||id==="handbook:open"){
@@ -224,7 +279,7 @@ function action(id){
  else if(id.startsWith("contract:")){const k=id.slice(9),r=VibeWork.contract(s,k==="leave"?k:+k);write(r.message);}
  else if(id.startsWith("devlog:")){const r=VibeRank.promote(s,+id.slice(7));performed=r.ok;write(r.message);}
  else if(id.startsWith("home:")){
-    const r=VibeHome.choose(s,id.slice(5),VibeDay.summary(s).minutesLeft);
+    const r=VibeHome.choose(s,id.slice(5),daySummary().minutesLeft);
     if(r.ok){VibeDay.elapse(s,r.label,r.time);performed=r.ok;activity="walk";activityUntil=Date.now()+1400;}
     write(r.message);
  }
@@ -237,7 +292,7 @@ function action(id){
  else if(id.startsWith("gear:")){const r=VibeCareer.buy(s,id.slice(5));write(r.message);performed=r.ok;}
  else if(id.startsWith("client:")){const r=VibeCareer.choose(s,id.slice(7));write(r.message);if(r.ok){performed=true;VibeSkills.practice(s,"clients");}}
  else if(id.startsWith("cash:")){write(VibeCareer.cashNow(s,+id.slice(5)).message);}
- else if(id.startsWith("product:")){selectedProduct=+id.slice(8);tab="studio";scrollProduct=true;}
+ else if(id.startsWith("product:")){selectedProduct=+id.slice(8);teamOpen=false;tab="studio";scrollProduct=true;}
  else if(id.startsWith("biz:")){
    const parts=id.split(":");const r=VibeBiz.act(s,+parts[1],parts.slice(2).join(":"));
    write(r.message);performed=r.ok;if(r.ok&&["interview","support","campaign","independent"].includes(parts[2]))VibeSkills.practice(s,"product");
@@ -276,8 +331,12 @@ function action(id){
    if(r&&!r.day){r.day=s.day;r.stars=r.quality;r.views=8+r.quality*8;write("Проект в ленте: первые "+r.stars+" звезды.");}
  }else if(id==="list"){
    if(eligible()&&!s.market.listed){s.market.listed=true;s.market.next=s.day+2;write("Услуга опубликована. Первый отклик ожидается на "+s.market.next+"-й день.");}
+ }else if(id.startsWith("housing:")){
+   const r=VibeHousing.move(s,id.slice(8),daySummary().minutesLeft);
+   write(r.message);performed=r.ok;
+   if(r.ok){VibeDay.elapse(s,"Переезд и ключи",r.minutes);activity="walk";activityUntil=Date.now()+1400;}
  }else if(id==="rent"){
-   const due=s.arrears||RENT;
+   const due=s.arrears||rent();
    if(!s.arrears&&s.rentDue-s.day>=MONTH)write("Ближайший период уже оплачен.");
    else if(s.money+VibeBudget.init(s).rent<due)write("На аренду не хватает "+fmt(due-s.money-VibeBudget.init(s).rent)+".");
    else {const fromReserve=Math.min(due,VibeBudget.init(s).rent);s.money-=due-fromReserve;s.budget.rent-=fromReserve;if(s.arrears)s.arrears=0;else s.rentDue+=MONTH;write("Аренда оплачена: "+fmt(due)+".");}
@@ -288,11 +347,11 @@ function action(id){
  }else if(id.startsWith("plan:"))selectModel(+id.slice(5));
  else if(id==="upgrade"){
    const u=upgrades[s.tier+1];
-   if(u&&!s.arrears&&s.money>=u[1]&&s.rep>=u[2]){s.money-=u[1];s.tier++;s.energy++;write("Переезд: "+u[0]+".");}
+   if(u&&!s.arrears&&s.money>=u[1]&&s.rep>=u[2]){s.money-=u[1];s.tier++;s.energy++;write("Рабочее место улучшено: "+u[0]+".");}
  }else if(id==="reset"){
    confirmReset=true;write("Новая игра сотрёт локальный прогресс.");
  }else if(id==="reset:ok"&&confirmReset){
-   s=fresh();VibePay.init(s);VibeLife.init(s);VibeDay.init(s);VibeCareer.init(s);VibeHome.init(s);VibeRank.init(s);VibeWork.init(s);VibeBudget.init(s);VibeSkills.init(s);VibeBiz.init(s);VibeAgenda.init(s);VibeMaintenance.init(s);VibeWorkspace.init(s);selectedProduct=-1;simTab="today";agendaFocus=0;workMode="tasks";profileMode="repos";tipOpen=false;guidePage="";handbookFocus=false;tab="work";feed="code";confirmReset=false;scrollNext=true;write("Начали заново.");
+   s=fresh();VibePay.init(s);VibeLife.init(s);VibeDay.init(s);VibeCareer.init(s);VibeHome.init(s);VibeRank.init(s);VibeWork.init(s);VibeBudget.init(s);VibeSkills.init(s);VibeBiz.init(s);VibeAgenda.init(s);VibeMaintenance.init(s);VibeWorkspace.init(s);VibeRoadbook.init(s);teamOpen=false;teamProduct=0;teamScope="entry";releaseBoard=-1;selectedProduct=-1;simTab="today";agendaFocus=0;workMode="tasks";profileMode="repos";tipOpen=false;guidePage="";handbookFocus=false;tab="work";feed="code";confirmReset=false;scrollNext=true;write("Начали заново.");
  }else if(id==="reset:no"){confirmReset=false;write("");}
  else if(s.project){
    const p=s.project;
@@ -345,9 +404,10 @@ function action(id){
  const lead=VibeRank.check(s);if(lead)write((notice?notice+" ":"")+lead);
  const badges=VibeCareer.accomplishments(s);if(badges.length)write((notice?notice+" ":"")+"В журнале: «"+badges.join("», «")+"».");
  const paid=plans.filter((p,i)=>i&&hasSub(i));
- if(!s.won&&s.releases.length>=2&&!s.arrears&&!VibeLife.summary(s).debt&&s.money>=RENT+VibeLife.INTERNET_COST&&daily()*MONTH>=RENT+VibeLife.FOOD_COST*Math.ceil(MONTH/VibeLife.FOOD_PERIOD)+VibeLife.INTERNET_COST+paid.reduce((acc,p)=>acc+p.cost,0)+(VibePay.VPN_COST||0)){
+ if(!s.won&&s.releases.length>=2&&!s.arrears&&!VibeLife.summary(s).debt&&s.money>=rent()+VibeLife.INTERNET_COST&&daily()*MONTH>=rent()+VibeLife.FOOD_COST*Math.ceil(MONTH/VibeLife.FOOD_PERIOD)+VibeLife.INTERNET_COST+paid.reduce((acc,p)=>acc+p.cost,0)+(VibePay.VPN_COST||0)){
    s.won=true;write("Месяц без смен. У студии есть резерв, а продукты окупают жизнь и активные подписки!");
  }
+ VibeRoadbook.capture(s);
  if(typeof VibeSound!=="undefined"&&id!=="audio"&&!id.startsWith("tab:")){
    if(id==="ship"&&performed)VibeSound.play("ship");
    else if(id==="next")VibeSound.play("sleep");
@@ -409,8 +469,18 @@ window.vibeGeminiResult=function(id,text,error){
  save();render();
 };
 function rentCard(){
- const due=s.arrears||RENT,prepaid=!s.arrears&&s.rentDue-s.day>=MONTH;
- return card(row(s.arrears?"Долг за квартиру":"Аренда квартиры",fmt(due))+'<p class="muted">'+(s.arrears?'Переезд недоступен, пока не погасишь долг. Работать можно.':prepaid?'Ближайший период оплачен. Следующий платёж до дня '+s.rentDue+'.':'Оплатить до дня '+s.rentDue+'. Начисляется каждые 31 день.')+'</p>'+btn("rent",prepaid?"Период оплачен":"Оплатить аренду",prepaid||s.money+VibeBudget.init(s).rent<due));
+ const due=s.arrears||rent(),prepaid=!s.arrears&&s.rentDue-s.day>=MONTH;
+ return '<article class="card rent-board">'+row(s.arrears?"Долг за квартиру":"Аренда квартиры",fmt(due))+'<p class="muted">'+(s.arrears?'Переезд недоступен, пока не погасишь долг. Работать можно.':prepaid?'Ближайший период оплачен. Следующий платёж до дня '+s.rentDue+'.':'Оплатить до дня '+s.rentDue+'. Начисляется каждые 31 день.')+'</p>'+btn("rent",prepaid?"Период оплачен":"Оплатить аренду",prepaid||s.money+VibeBudget.init(s).rent<due)+'</article>';
+}
+function housingCard(){
+ const h=VibeHousing.summary(s,daySummary().minutesLeft),open=s.rentDue-s.day<=7&&!s.arrears;
+ return '<article class="card housing-board"><div class="eyebrow">ДОМ · ДОГОВОР АРЕНДЫ</div>'+row(h.active.name,fmt(h.active.rent))+
+   '<p>'+esc(h.active.sleep>0?"Сон: шум добавляет 30 мин к восстановлению.":h.active.sleep<0?"Сон: тишина уменьшает нужное время восстановления на 30 мин.":"Текущие условия не меняют восстановление.")+'</p>'+
+   '<p class="muted">Домашний офис и оборудование остаются с тобой. Варианты доступны за 7 дней до оплаты; это не автоматическое списание.</p>'+
+   (!open?'<p class="muted">'+(s.arrears?'Погаси долг, чтобы снова выбирать жильё.':'Сравнить и переехать можно с дня '+h.opens+'.')+'</p>':"")+
+   (open?'<div class="housing-options">'+h.offers.filter(o=>o.id!==h.active.id).map(o=>'<section><div class="eyebrow">'+esc(o.tag)+'</div><h3>'+esc(o.name)+'</h3><div class="housing-price">'+fmt(o.rent)+' <small>/ 31 день</small></div><p>'+esc(o.detail)+'</p>'+
+   decision(btn("housing:"+o.id,"Переехать · "+fmt(o.cash)+" из кошелька",!o.enabled),
+     "Аренда "+fmt(o.rent)+(o.move?" + переезд "+fmt(o.move):"")+(o.fromReserve?" − "+fmt(o.fromReserve)+" из конверта":"")+" · 1 ч 30 мин"+(o.reason?" · "+o.reason:""))+'</section>').join("")+'</div>':"")+'</article>';
 }
 function quickstart(){
  if(s.tourDone)return "";
@@ -460,10 +530,11 @@ function maintenanceCard(){
  return html+'</article>';
 }
 function weekDates(){
- const f=VibeBudget.forecast(s,{rent:RENT,food:VibeLife.FOOD_COST,foodPeriod:VibeLife.FOOD_PERIOD,internet:VibeLife.INTERNET_COST,internetPeriod:VibeLife.INTERNET_PERIOD},VibeBiz.forecast(s));
+ const f=VibeBudget.forecast(s,{rent:rent(),food:VibeLife.FOOD_COST,foodPeriod:VibeLife.FOOD_PERIOD,internet:VibeLife.INTERNET_COST,internetPeriod:VibeLife.INTERNET_PERIOD},VibeBiz.forecast(s));
  const extra=VibeMaintenance.upcoming(s).map(x=>({...x,detail:x.kind==="support-check"?"Не гарантированный доход":"Ответить на предложение"}))
    .concat(VibeLaunchLab.upcoming(s).map(x=>({...x,detail:"Закрытое тестирование"})))
-   .concat(VibeIncidentLab.upcoming(s));
+   .concat(VibeIncidentLab.upcoming(s),VibeTeam.upcoming(s),VibeReleaseCycle.upcoming(s));
+ if(!s.arrears&&s.rentDue-7<=s.day+6&&s.rentDue>=s.day)extra.push({day:Math.max(s.day,s.rentDue-7),kind:"housing",label:"Можно сравнить жильё",detail:"До ближайшей оплаты аренды",route:"housing"});
  return VibeAgenda.upcoming(s,{money:f.items,extra,shiftNames:shifts.map(x=>x[0])});
 }
 function calendarCard(buttons){
@@ -473,16 +544,16 @@ function calendarCard(buttons){
    const date=VibeDay.dateAt(d.day), name=["пн","вт","ср","чт","пт","сб","вс"][(d.day-1)%7];
    return '<button data-act="agenda:day:'+d.day+'" aria-pressed="'+(d===day)+'" aria-label="'+esc(date.weekday+", "+date.date+", событий: "+d.events.length+(d.pin?", есть личный план":""))+'" class="'+(d===day?"primary":"")+'"><span>'+esc(name)+'</span><strong>'+esc(date.date.split(" ")[0])+'</strong>'+(d.events.length?'<i aria-hidden="true"></i>':'')+(d.pin?'<b aria-hidden="true"></b>':'')+'</button>';
  }).join("");
- const captions={deadline:"Срок",offer:"Биржа",expense:"Расход",income:"Доход",shift:"График",arrival:"ИИ","support-check":"Проверка","support-offer":"Биржа","beta-feedback":"Бета","hosting-incident":"Хостинг"};
+ const captions={deadline:"Срок",offer:"Биржа",expense:"Расход",income:"Доход",shift:"График",arrival:"ИИ","support-check":"Проверка","support-offer":"Биржа","beta-feedback":"Бета","hosting-incident":"Хостинг",team:"Команда","pilot-report":"Пилот",housing:"Дом"};
  return '<article class="card agenda-board"><div class="eyebrow">ПЛАНИРОВЩИК</div><h2>Ближайшие семь дней</h2>'+buttons+
    '<div class="agenda-dates" aria-label="Дни недели">'+select+'</div>'+
    '<h3>'+esc(heading.date)+' · игровой день '+day.day+'</h3>'+
-   (day.events.length?'<ul class="agenda-list">'+day.events.map(x=>'<li class="agenda-event '+esc(x.kind)+'"><span>'+esc(captions[x.kind]||"Событие")+'</span><div>'+esc(x.label)+(x.detail?'<small>'+esc(x.detail)+'</small>':'')+'</div></li>').join("")+'</ul>':'<p class="muted">Обязательных дел пока нет.</p>')+
+   (day.events.length?'<ul class="agenda-list">'+day.events.map(x=>'<li class="agenda-event '+esc(x.kind)+'"><span>'+esc(captions[x.kind]||"Событие")+'</span><div>'+esc(x.label)+(x.detail?'<small>'+esc(x.detail)+'</small>':'')+(x.route?btn('agenda:open:'+x.route,'Открыть',false,'agenda-jump').replace('<button','<button aria-label="'+esc('Открыть: '+x.label)+'"'):'')+'</div></li>').join("")+'</ul>':'<p class="muted">Обязательных дел пока нет.</p>')+
    '<div class="agenda-plan"><h3>Личный приоритет</h3>'+(day.pin?'<p>'+esc(day.pin.label)+(day.pin.done?' · выполнено':' · запланировано')+'</p>':'<p class="muted">Отметь одно дело. Оно не запускается само.</p>')+
    '<div class="buttons">'+VibeAgenda.choices().map(x=>btn("agenda:pin:"+day.day+":"+x.id,x.label,!!day.pin?.done,day.pin?.id===x.id?"primary":"")).join("")+'</div></div></article>';
 }
 function dayCard(){
- const d=VibeDay.summary(s);
+ const d=daySummary();
  const buttons='<div class="agenda-tabs">'+btn("journal:today","Сегодня",false,simTab==="today"?"primary":"")+btn("journal:agenda","Неделя",false,simTab==="agenda"?"primary":"")+btn("journal:week","Дневник",false,simTab==="week"?"primary":"")+'</div>';
  if(simTab==="agenda")return calendarCard(buttons);
  if(simTab==="week"){
@@ -510,7 +581,7 @@ function careerCards(){
     (c.memory.length?'<p class="muted">'+esc(c.memory[0].text)+'</p>':""));
 }
 function budgetCard(){
- const f=VibeBudget.forecast(s,{rent:RENT,food:VibeLife.FOOD_COST,foodPeriod:VibeLife.FOOD_PERIOD,internet:VibeLife.INTERNET_COST,internetPeriod:VibeLife.INTERNET_PERIOD},VibeBiz.forecast(s));
+ const f=VibeBudget.forecast(s,{rent:rent(),food:VibeLife.FOOD_COST,foodPeriod:VibeLife.FOOD_PERIOD,internet:VibeLife.INTERNET_COST,internetPeriod:VibeLife.INTERNET_PERIOD},VibeBiz.forecast(s));
  return '<article class="card budget-card"><div class="eyebrow">ДЕНЬГИ НА НЕДЕЛЮ</div>'+row("План до дня "+f.to,fmt(s.money))+
   '<p class="muted">Кошелёк отдельно от конвертов. Аренду можно оплатить из её конверта. Прогноз продуктов не считается гарантированной оплатой.</p>'+
   (f.shortfall?'<p class="muted"><strong>К дню '+f.riskyDay+' может не хватить '+fmt(f.shortfall)+'</strong>, если не появятся новые поступления.</p>':'<p class="muted">По известным платежам дефицита на неделе нет.</p>')+
@@ -536,6 +607,26 @@ function hostIncidentCard(x){
    '<div class="buttons">'+btn("incidentlab:self","Разобраться самому",!x.canSelf||!available.ok,"primary")+btn("incidentlab:managed","Поддержка · "+fmt(x.managedCost).replace(/ ₽$/," ₽"),!x.canManaged)+'</div>'+
    '<p class="service-fine">Самостоятельно: '+x.selfEnergy+' энергии. Поддержка: без затрат времени, уйдёт не больше одного пользователя.</p></section>';
 }
+function releaseCycleCard(i){
+ const p=VibeReleaseCycle.summary(s,i,daySummary().minutesLeft);
+ if(!p?.unlocked)return "";
+ const a=p.active,expanded=releaseBoard===i||!!a;
+ const open=btn("releaseboard:"+i,expanded?"Свернуть":"Открыть").replace("<button",'<button aria-expanded="'+expanded+'"');
+ let out='<section class="cycle-board"><div class="eyebrow">РАБОТА ПОСЛЕ РЕЛИЗА · ВЕРСИЯ '+p.version+'</div><div class="cycle-title"><h3>Запросы пользователей</h3>'+(a?"":open)+'</div>';
+ if(!expanded)return out+(p.briefs.every(x=>x.shipped)?'<p>Все три запрошенные функции выпущены. Внутри история версий.</p>':'<p>Выбери функцию для версии '+p.next+'. Пилот помогает проверить её до выпуска.</p>')+'</section>';
+ if(a){
+   const stage=a.stage==="prototype"?1:a.stage==="pilot"?(s.day>=a.due?3:2):4;
+   out+='<ol class="cycle-steps" aria-label="Этапы обновления">'+["Прототип","Пилот","Отчёт","Выпуск"].map((x,j)=>'<li aria-current="'+(j+1===stage?"step":"false")+'" data-state="'+(j+1===stage?"current":j+1<stage?"done":"waiting")+'">'+x+'</li>').join("")+'</ol>';
+   out+='<h4>'+esc(a.title)+'</h4>';
+   if(stage===2)out+='<p>Тестовая группа уже получила версию. Отчёт в день '+a.due+'.</p>'+btn("next","Следующий день");
+   if(stage===3)out+='<blockquote>'+esc(a.feedback)+'</blockquote>';
+   out+=p.controls.map(x=>decision(btn("releasecycle:"+i+":"+x.id+":"+a.id,x.label+(x.cost?" · "+fmt(x.cost):""),!x.enabled,x.id==="direct"?"":"primary"),
+      [x.detail,VibeDay.duration(x.minutes),x.energy+" энергии",x.reason].filter(Boolean).join(" · "))).join("");
+ }else out+=p.briefs.map(x=>'<div class="cycle-request"><h4>'+esc(x.title)+'</h4><blockquote>'+esc(x.quote)+'</blockquote>'+
+   (x.shipped?'<p>Выпущено в день '+x.shipped.day+'.</p>':decision(btn("releasecycle:"+i+":start:"+x.id,"Сделать прототип · "+fmt(x.cost),!x.enabled),x.reason||VibeDay.duration(x.minutes)+" · "+x.energy+" энергии"))+'</div>').join("");
+ if(p.history.length)out+='<details><summary>История версий</summary>'+p.history.map((x,j)=>'<p>1.'+(p.history.length+1-j)+' · '+esc(x.title)+' · день '+x.day+' · '+(x.route==="verified"?"после пилота":"без пилота")+'</p>').join("")+'</details>';
+ return out+'</section>';
+}
 function productCards(){
  const incident=VibeIncidentLab.summary(s);
  let body=card('<div class="eyebrow">СВОИ ПРИЛОЖЕНИЯ</div>'+row("Прогноз выручки",fmt(daily())+"/день")+'<p class="muted">После оплаты хостинга. Реальная выручка зависит от цены, числа пользователей и отзывов.</p>'+
@@ -543,6 +634,7 @@ function productCards(){
  if(selectedProduct<0||!s.releases[selectedProduct])return body;
  const i=selectedProduct,m=VibeBiz.dashboard(s,i),r=s.releases[i];
  const past=VibeIncidentLab.history(s,i);
+ const team=VibeTeam.summary(s,i);
  const stats=[["Активные",count(m.users)],["Визиты",count(m.visits)],["Пришло / ушло",count(m.joins)+" / "+count(m.churn)],["Рейтинг",m.rating+" / 5"],["Очередь поддержки",count(m.tickets)],["Прогноз / день",fmt(m.net)]];
  return body+'<article class="card product-card"><div class="eyebrow">КОНСОЛЬ ПРОДУКТА</div>'+row(m.name,m.priceLabel)+(r.launchBeta?'<p class="launch-badge">✓ Первый выпуск прошёл закрытую бету</p>':"")+
    (incident?.index===i?hostIncidentCard(incident):"")+
@@ -551,6 +643,8 @@ function productCards(){
    (m.offer?'<p class="muted"><strong>'+esc(m.offer.title)+'</strong><br>'+esc(m.offer.body)+' · решить до дня '+m.offer.deadline+'</p>':'')+
    m.actions.map(x=>decision(btn("biz:"+i+":"+x.id,x.label,x.disabled),x.detail)).join("")+
    decision(btn("maintain:"+i,r.patched?"Версия 1.1 выпущена":"Выпустить 1.1 · 350 ₽",!!r.patched||s.energy<2||s.money<350||VibeLife.init(s).events.some(e=>e.kind==="viral"&&e.name===r.name)),"Исправления улучшают продукт. Сначала разбери аварию, если сервер лежит.")+
+   releaseCycleCard(i)+
+   (team.unlocked?decision(btn("studio:team:"+i,"Подрядчики"),"Можно передать одну задачу и проверить работу перед внедрением."):"")+
    (past.length?'<details class="diary-report"><summary>История сбоев хостинга</summary>'+past.map(h=>{
      const method={self:"Исправлено самостоятельно",managed:"Служба поддержки",natural:"Восстановился сам"}[h.method];
      return '<p>Дни '+h.opened+'–'+h.closed+' · '+esc(method)+'<br>'+ (h.usersLost?'Ушло пользователей: '+h.usersLost+'.':'Без потерь аудитории.')+'</p>';
@@ -589,7 +683,7 @@ function hint(){
    '<p class="handbook-key">На клавиатуре: <kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>5</kbd> — переключить нижние вкладки.</p></article>';
 }
 function workspaceCard(){
- const d=VibeDay.summary(s),m=VibeWorkspace.summary(s,{clock:d.clock,weather:d.weather});
+ const d=daySummary(),m=VibeWorkspace.summary(s,{clock:d.clock,weather:d.weather});
  const icons={library:'<path d="M3 19V6h4v13m3 0V6h4v13m3 0 2-12 4 1-2 11M2 19h21"/>',cowork:'<path d="M3 5h18v12H3zM1 21h22m-10-4v4M7 9h10m-9 4h5"/>',coworking:'<path d="M3 5h18v12H3zM1 21h22m-10-4v4M7 9h10m-9 4h5"/>'};
  const places=m.options.filter(o=>o.id!=="home");
  return '<article class="card workspace-board"><div class="eyebrow">МЕСТО РАБОТЫ</div>'+row("Сегодня где работаем?",m.activeLabel)+
@@ -600,7 +694,7 @@ function workspaceCard(){
   btn("workspace:"+o.id,m.activeId===o.id?"Ты здесь":o.cost?fmt(o.cost)+" · "+VibeDay.duration(o.travel):VibeDay.duration(o.travel)+" в пути",o.disabled,m.activeId===o.id?"primary":"")+'</section>').join("")+'</div></article>';
 }
 function homeCard(){
- const e=VibeHome.get(s,VibeDay.summary(s).minutesLeft),h=VibeHome.summary(s);
+ const e=VibeHome.get(s,daySummary().minutesLeft),h=VibeHome.summary(s);
  const effect=(n,label)=>n===0?"":(n>0?"+":"−")+Math.abs(n)+" "+label;
  return '<article class="card home-story"><div class="eyebrow">ЖИЗНЬ ВНЕ РАБОТЫ</div>'+row(e?e.title:"Личные сообщения","Связи: "+h.ties)+
    (e?'<p class="muted"><strong>'+esc(e.who)+'</strong><br>'+esc(e.text)+'</p>'+e.options.map(x=>{
@@ -627,6 +721,17 @@ function rankingCard(){
  return '<article class="card rank-card"><div class="eyebrow">ИГРОВОЙ GITHUB · РЕПОЗИТОРИИ НЕДЕЛИ</div><h2>Рейтинг сообщества</h2><p class="muted">'+(r.rank?"Твой лучший проект: №"+r.rank+".":"Опубликуй проект и появишься в топе.")+(r.needed?" Для первого места не хватает "+r.needed+" ★.":r.firstDay?" Впервые лидерство взял в день "+r.firstDay+".":"")+'</p>'+
    '<div class="rank-table">'+r.all.map((x,i)=>'<div class="rank-row '+(x.player?"rank-player":"")+(x.id==="monolith"?" rank-monolith":"")+'"><span class="rank-num">'+(i+1)+'</span><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.owner)+' · '+esc(x.description)+'</small></span><b>'+x.stars+' ★</b></div>').join("")+'</div><p class="muted">Здесь вымышленные авторы и звёзды. MONOLITH — игровая пасхалка.</p></article>';
 }
+function attentionCard(){
+ const week=weekDates(), host=week.flatMap(d=>d.events).find(x=>x.kind==="hosting-incident");
+ const now=week.slice(0,2).flatMap(d=>d.events.filter(x=>x.route==="rent"||d.day===s.day&&["team","pilot-report"].includes(x.kind)));
+ if(host)now.unshift(host);
+ const routes=new Set(),rows=now.filter(x=>{if(routes.has(x.route))return false;routes.add(x.route);return true;});
+ if(!rows.length)return "";
+ return '<aside class="card attention-board'+(host?' service-link':'')+'"><div class="eyebrow">СВОДКА СТУДИИ</div><h2>Требует внимания</h2>'+
+   '<ul>'+rows.map(x=>'<li><span><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small></span>'+
+   btn("agenda:open:"+x.route,"Открыть",false,"agenda-jump").replace("<button",'<button aria-label="'+esc("Открыть: "+x.label)+'"')+'</li>').join("")+'</ul>'+
+   btn("desk:agenda","Весь план недели")+'</aside>';
+}
 function renderRail(d){
  const dates=weekDates(),today=dates[0],upcoming=dates.find(day=>day.events.length),first=upcoming?.events[0];
  const pin=today.pin;
@@ -635,12 +740,53 @@ function renderRail(d){
  el("railEventLabel").textContent=pin?"ЛИЧНЫЙ ПРИОРИТЕТ":first?"СЛЕДУЮЩЕЕ ДЕЛО · ДЕНЬ "+upcoming.day:"СЛЕДУЮЩЕЕ ДЕЛО";
  el("railEvent").textContent=pin?pin.label+(pin.done?" · готово":""):first?first.label:"На неделе нет обязательных дел";
 }
+function teamCard(){
+ const m=VibeTeam.summary(s,teamProduct,daySummary().minutesLeft),a=m.active;
+ const states=["В работе","Приёмка","Внедрение"];
+ const current=a?["working","submitted","reviewed"].indexOf(a.stage):-1;
+ const scope=m.scopes.find(b=>b.id===teamScope)||m.scopes[0];
+ const toggle=(id,label,on)=>btn(id,label,false,on?"primary":"").replace("<button",'<button aria-pressed="'+on+'"');
+ let out='<article class="card team-board"><header><div class="eyebrow">СТУДИЯ / РАБОТА С ЛЮДЬМИ</div><h2>Доска подрядчиков</h2><p>Одна задача за раз. Оплата из кошелька, срок в календаре, результат только после твоей приёмки.</p></header>';
+ if(!m.unlocked)return out+'<div class="team-inner"><p>'+esc(m.unlockHint)+'</p>'+btn("studio:overview","Назад к продуктам")+'</div></article>';
+ out+='<div class="team-inner">';
+ if(a){
+   out+='<section class="team-brief" data-stage="'+a.stage+'"><div class="eyebrow">'+esc(a.stageLabel)+' · ПОРУЧЕНИЕ '+a.id+'</div><h3>'+esc(a.scopeTitle)+'</h3>'+
+     '<p>'+esc(a.product)+' · '+esc(a.personName)+'<br>Гонорар '+fmt(a.fee)+' · сборка в день '+a.due+(a.revisionBy?' · правки до дня '+a.revisionBy:'')+'</p>'+
+     '<ol class="team-phases" aria-label="Этапы поручения">'+states.map((x,i)=>'<li data-step="'+(i===current?"current":i<current?"done":"waiting")+'">'+(i<current?"✓":i+1)+' · '+x+'</li>').join("")+'</ol>'+
+     '<ul class="team-checks">'+a.checks.map(x=>'<li><span>'+esc(x.label)+'</span><b>'+ (x.passed===true?"Готово":x.passed===false?"Замечание":"Не проверено")+'</b></li>').join("")+'</ul>'+
+     a.actions.map(x=>decision(btn("team:"+x.type+":"+a.id,x.label,!x.enabled,x.type==="cancel"?"":"primary"),[x.detail,x.minutes?VibeDay.duration(x.minutes):"",x.energy?x.energy+" энергии":"",x.reason].filter(Boolean).join(" · "))).join("")+
+     (a.stage==="working"?btn("next","Следующий день"):"")+'</section>';
+ }else{
+   out+='<div class="eyebrow">ВЫБЕРИ ПРИЛОЖЕНИЕ</div><div class="buttons team-products">'+s.releases.map((r,i)=>toggle("team:product:"+i,r.name,i===teamProduct)).join("")+'</div>'+
+   '<div class="eyebrow">БРИФ</div><div class="buttons team-scopes">'+m.scopes.map(b=>toggle("team:scope:"+b.id,b.title,b.id===scope.id)).join("")+'</div>'+
+   '<section class="team-brief"><h3>'+esc(scope.title)+'</h3><p>'+esc(scope.brief)+'</p><p>'+esc(scope.benefit)+'</p>'+
+   (scope.installed?'<p class="team-installed">Внедрено в день '+scope.installed.day+' · '+scope.installed.coverage+' из 3 пунктов</p>':
+     '<div class="team-bids">'+scope.bids.map(b=>'<section class="team-bid"><div class="team-initial" aria-hidden="true">'+esc(b.name.split(" ").map(w=>w[0]).join(""))+'</div><div><h4>'+esc(b.name)+'</h4><small>'+esc(b.role)+(b.returning?' · скидка за повтор':'')+'</small>'+
+      '<p><strong>'+fmt(b.fee)+'</strong> · '+b.days+' дн. · '+b.coverage+' из 3 пунктов в первой версии</p>'+
+      decision(btn("team:hire:"+teamProduct+":"+scope.id+":"+b.person,"Поручить",!b.canHire,b.specialist?"primary":""),b.reason||"Бриф: 35 мин · 1 энергия")+'</div></section>').join("")+'</div>')+'</section>';
+ }
+ if(m.history.length)out+='<details class="team-history"><summary>Журнал поручений · '+m.history.length+'</summary>'+m.history.map(x=>'<p>День '+x.day+' · '+esc(x.scopeTitle)+' / '+esc(x.product)+'<br><small>'+esc(x.personName)+' · '+({accepted:"внедрено, "+x.coverage+" из 3",cancelled:"отменено",archived:"закрыто"})[x.outcome]+'</small></p>').join("")+'</details>';
+ return out+'</div></article>';
+}
+function roadbookCard(){
+ const r=VibeRoadbook.summary(s),p=r.selected;
+ const n=v=>count(v);
+ return '<article id="roadbook" class="card roadbook" data-color="'+p.theme+'">'+
+   '<header class="roadbook-head"><div class="eyebrow">ЛИЧНОЕ ДЕЛО · ДЕНЬ '+s.day+'</div><h2>Маршрут студии</h2><p>Три пути. Переключайся свободно: прогресс засчитывается во всех.</p>'+
+   '<div class="roadbook-stamp" aria-label="Вех пройдено '+r.done+' из '+r.total+'">'+r.done+'<small>/'+r.total+'</small></div></header>'+
+   '<div class="roadbook-paths" aria-label="Направление развития">'+r.branches.map(b=>btn("roadbook:path:"+b.id,b.name,false,b.id===p.id?"primary":"").replace('<button','<button type="button" aria-pressed="'+(b.id===p.id)+'"')).join("")+'</div>'+
+   '<p class="roadbook-hint">'+esc(p.hint)+'</p><ol class="roadbook-route">'+p.goals.map((g,i)=>
+   '<li class="'+(g.earned?"roadbook-done":g.id===p.next?.id?"roadbook-next":"")+'"><span class="roadbook-node" aria-hidden="true">'+(g.earned?"✓":"0"+(i+1))+'</span><div class="roadbook-step">'+
+   '<div class="roadbook-step-head"><h3>'+esc(g.label)+'</h3><span>'+(g.earned?"День "+g.earned:esc(g.metric)+" · "+n(Math.min(g.current,g.target))+" / "+n(g.target))+'</span></div>'+
+   (!g.earned?'<p>'+esc(g.detail)+'</p><progress value="'+Math.min(g.current,g.target)+'" max="'+g.target+'" aria-label="'+esc(g.label)+'"></progress>'+btn("roadbook:go:"+g.view,g.button,false,"roadbook-link"):"")+
+   '</div></li>').join("")+'</ol></article>';
+}
 function render(){
- sceneDay=VibeDay.summary(s);
+ sceneDay=daySummary();
  renderRail(sceneDay);
  const place=VibeWorkspace.summary(s,{clock:sceneDay.clock,weather:sceneDay.weather});
  scenePlace=place.activeId;
- const root=el("gameRoot");if(root?.dataset)root.dataset.location=scenePlace;
+ const root=el("gameRoot");if(root?.dataset){root.dataset.location=scenePlace;root.dataset.housing=VibeHousing.id(s);}
  el("day").textContent="ДЕНЬ "+s.day+" / УР. "+level();
  const aiStock=hasSub(s.plan)?s.tokens:VibePay.apiBalance(s,s.plan);
  el("stats").innerHTML=[[fmt(s.money),"Баланс"],[s.energy+"/"+(6+s.tier),"Энергия"],[aiStock,hasSub(s.plan)?"Лимит ИИ":"Токены API"],[stars(),"Звёзды"]].map(([n,k])=>"<div><strong>"+n+"</strong><small>"+k+"</small></div>").join("");
@@ -654,14 +800,14 @@ function render(){
  const p=s.project;
  const life=VibeLife.summary(s);
  const homePending=VibeHome.get(s,sceneDay.minutesLeft);
- let body=tab==="work"?'<div class="work-switch">'+btn("workmode:tasks","Работа",false,workMode==="tasks"?"primary":"")+btn("workmode:home",homePending?"Быт · 1":"Быт",false,workMode==="home"?"primary":"")+btn("tip",tipOpen?"Закрыть подсказку":"?",false,"help-button")+'</div>'+hint():"";
- if(tab==="work"&&workMode==="home"){
-   body+=homeCard()+dayCard()+workspaceCard()+rentCard();
+ let body=tab==="work"?'<div class="work-switch">'+btn("workmode:tasks","Работа",false,workMode==="tasks"?"primary":"")+btn("workmode:home",homePending?"Быт · 1":"Быт",false,workMode==="home"?"primary":"")+btn("workmode:roadbook","Маршрут",false,workMode==="roadbook"?"primary":"")+btn("tip",tipOpen?"Закрыть подсказку":"?",false,"help-button")+'</div>'+hint():"";
+ if(tab==="work"&&workMode==="roadbook"){
+   body+=roadbookCard();
+ }else if(tab==="work"&&workMode==="home"){
+   body+=homeCard()+dayCard()+workspaceCard()+rentCard()+housingCard();
  }else if(tab==="work"){
-   const host=VibeIncidentLab.summary(s);
-   body+=quickstart()+revisionCard()+incidentCard();
-   if(host)body+='<aside class="card service-link">'+row("На хостинге сбой",host.name)+btn("product:"+host.index,"Открыть статус",false,"primary")+'</aside>';
-   if(s.won)body+='<article class="card ending"><h2>Студия вышла в плюс</h2><p>Твои продукты окупают бытовые расходы и активные подписки. Можно играть дальше.</p></article>';
+   body+=quickstart()+revisionCard()+incidentCard()+attentionCard();
+   if(s.won)body+='<article class="card ending"><div class="eyebrow">ПОСЛЕ ПЕРВОЙ ПОБЕДЫ</div><h2>Студия вышла в плюс</h2><p>Продукты уже окупают жизнь. Дальше можно собрать резерв, вырастить аудиторию или вывести свой репозиторий в топ.</p>'+'<div class="buttons">'+btn("workmode:roadbook","Открыть маршрут",false,"primary")+btn("studio:team","К подрядчикам")+'</div></article>';
    if(!p&&s.tourDone)body+='<article class="card hero-card"><div class="eyebrow">ПЛАН</div><h2>'+(eligible()?"Выбери следующий проект":"Собери портфолио")+'</h2><p class="muted">'+(eligible()?"Клиенты пишут на бирже. Между заказами можно работать над своим продуктом.":"Сделай демо, опубликуй его в ленте и набери 3 звезды. После этого выстави услугу на бирже.")+'</p><div class="buttons">'+btn(eligible()?"tab:jobs":"tab:profile",eligible()?"Открыть биржу":"Открыть профиль",false,"primary")+btn("next","Следующий день")+btn("feed:shift","Обычная работа")+'</div></article>';
    else if(p){
      const ready=p.progress>=p.goal,kind=p.kind==="job"?"Клиентский заказ":p.kind==="app"?"Свой продукт":"Проект в портфолио";
@@ -730,15 +876,20 @@ function render(){
      body+='<article class="card model-card">'+details+'</article>';
    }
  }else{
+   const team=VibeTeam.summary(s,teamProduct,sceneDay.minutesLeft);
+   if(team.unlocked||teamOpen)body+='<div class="work-switch team-switch">'+btn("studio:overview","Студия",false,teamOpen?"":"primary")+btn("studio:team",team.active?"Подрядчики · 1":"Подрядчики",false,teamOpen?"primary":"")+'</div>';
+   if(teamOpen)body+=teamCard();
+   else{
    body+=incidentCard()+productCards();
    body+=invoices()+rentCard()+budgetCard()+financeCard()+careerCards();
    body+=card('<h2>Управление</h2><div class="buttons">'+btn("handbook:open","Справочник")+btn("guide:open","Открыть обучение")+(window.VibeGemini?btn("chat:key","Настроить Gemini"):"")+(typeof VibeSound!=="undefined"?btn("audio",VibeSound.enabled()?"Звуки: включены":"Звуки: выключены"):"")+'</div>');
-   const u=upgrades[s.tier+1];if(u)body+=card(row(u[0],fmt(u[1]))+'<p class="muted">Больше энергии и выше темп. Репутация '+u[2]+'+</p>'+btn("upgrade","Переехать",!!s.arrears||s.money<u[1]||s.rep<u[2]));
+   const u=upgrades[s.tier+1];if(u)body+=card(row(u[0],fmt(u[1]))+'<p class="muted">Больше энергии и выше темп. Репутация '+u[2]+'+</p>'+btn("upgrade","Обустроить место",!!s.arrears||s.money<u[1]||s.rep<u[2]));
    for(const [i,[name,steps,pay,rep]] of products.entries()){
       const owned=s.releases.some(a=>a.name===name);
       body+=card(row(name,fmt(pay)+"/день")+'<p class="muted">'+steps+' объём · репутация '+rep+'+</p>'+btn("app:"+i,owned?"Уже выпущено":"Разрабатывать",!!p||s.rep<rep||owned));
    }
    body+=card(confirmReset?btn("reset:no","Не сбрасывать")+btn("reset:ok","Сбросить"):btn("reset","Начать заново"));
+   }
  }
  el("panel").innerHTML=body;
  if(handbookFocus&&typeof document.querySelector==="function"){
@@ -747,6 +898,11 @@ function render(){
    handbookFocus=false;
  }
  if(scrollNext){window.scrollTo(0,0);scrollNext=false;}
+ if(scrollBudget&&typeof document.querySelector==="function"){document.querySelector(".budget-card")?.scrollIntoView({block:"start"});scrollBudget=false;}
+ if(agendaTarget&&typeof document.querySelector==="function"){
+   const heading=document.querySelector(agendaTarget);agendaTarget="";
+   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:"start"});}
+ }
  if(scrollProduct&&typeof document.querySelector==="function"){const dest=document.querySelector(".product-card");if(dest)dest.scrollIntoView({block:"start"});scrollProduct=false;}
 }
 document.addEventListener("click",ev=>{

@@ -1,0 +1,22 @@
+const assert=require("node:assert/strict"), R=require("./assets/roadbook.js");
+const s={day:1,repo:[],releases:[],done:0};
+assert.equal(R.summary(s).done,0);
+assert.equal(R.summary(s).selected.id,"product");
+assert(!R.select(s,"constructor"));
+assert(R.select(s,"public"));
+s.day=10;
+Object.assign(s,{repo:[{day:4,stars:21},{day:0,stars:100}], market:{listed:true},done:5,
+  budget:{emergency:10000},releases:[{biz:{users:60}},{biz:{users:40}}],ranking:{firstDay:9},won:true});
+assert.equal(R.capture(s).length,9);
+assert.equal(R.summary(s).total,9);
+assert.equal(R.summary(s).selected.goals[2].earned,9);
+assert(!R.summary(s).selected.next);
+const newDay=JSON.parse(JSON.stringify(s));newDay.day=11;newDay.budget.emergency=0;newDay.releases[1].biz.users=0;
+assert.deepEqual(R.capture(newDay),[]);
+assert.equal(R.summary(newDay).done,9,"historical milestones persist after savings withdrawal or audience churn");
+const existing={day:48,won:true,repo:[{day:5,stars:14}],releases:[{},{}],done:7};
+assert.deepEqual(R.capture(existing).sort(),["Месяц без смен","Первый публичный продукт","Первый публичный репозиторий","Пять сданных заказов"].sort());
+assert.equal(R.summary(existing).selected.id,"client");assert.equal(existing.money,undefined,"no economy changes");
+const malformed={day:2,roadbook:{path:"invalid",earned:{repo:5000,leader:0,garbage:1}}};
+assert.equal(R.summary(malformed).done,0);assert.equal(R.summary(malformed).selected.id,"product");
+console.log("Passed: three roadbook tracks, historical progress, 0.4.0 saves, and no wallet mutation.");

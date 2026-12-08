@@ -9,6 +9,10 @@ assert.deepEqual(agenda.map(d=>d.day),[8,9,10,11,12,13,14]);
 assert.deepEqual(agenda[2].events.map(e=>e.kind),["deadline","offer","expense","income","shift"]);
 assert(agenda[1].events.some(e=>e.kind==="arrival"));
 assert(agenda[4].events.some(e=>e.label==="Техподдержка"));
+const jumps=A.upcoming(s,{money:[{day:8,amount:-4150,label:"Аренда",rent:true}],
+ extra:[{day:8,kind:"pilot-report",label:"Отчёт пилота",route:"pilot:0"}]})[0].events;
+assert.equal(jumps.find(x=>x.kind==="expense").route,"rent");
+assert.equal(jumps.find(x=>x.kind==="pilot-report").route,"pilot:0");
 assert(A.pin(s,9,"study"));assert(!A.pin(s,15,"study"));assert(!A.pin(s,8,"__proto__"));
 assert(!A.mark(s,"study:product"));
 s.day=9;assert(!A.mark(s,"qa"));assert(A.mark(s,"study:product"));assert(!A.mark(s,"study:code"));

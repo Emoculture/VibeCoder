@@ -39,7 +39,7 @@ const VibeBudget=(()=>{
      if(cash<trough){trough=cash;riskyDay=i.day;}
    }
    return {from,to,items,hardNet,expected,expectedBalance:cash+expected,shortfall:Math.max(0,-trough),riskyDay,
-     envelopes:ENVELOPES.map(([id,label,target])=>({id,label,target,balance:b[id]}))};
+     envelopes:ENVELOPES.map(([id,label,target])=>({id,label,target:id==="rent"?safe(economy.rent)||target:target,balance:b[id]}))};
  }
  return {init,move,forecast};
 })();

@@ -72,9 +72,9 @@ const VibeDay=(()=>{
    if(ok.ok&&a)add(c,a[0],minutes,id==="rest"?"personal":"work");
    return ok;
  }
- function elapse(s,label,minutes){
+ function elapse(s,label,minutes,kind="personal"){
    const c=init(s),m=normal(minutes,0,240,0),r=roomFor(c,m);
-   if(r.ok&&m)add(c,String(label).slice(0,80),m,"personal");
+   if(r.ok&&m)add(c,String(label).slice(0,80),m,kind==="work"?"work":"personal");
    return r;
  }
  function routineInfo(s,c,kind){
@@ -116,17 +116,17 @@ const VibeDay=(()=>{
    if(s.life)s.life.fatigue=normal((s.life.fatigue||0)+1,0,10,1);
    return {ok:true,message:"Ещё один вечерний рывок: +"+gain(2)+" энергии. Восстановление ночью будет хуже."};
  }
- function sleepResult(c){
+ function sleepResult(c,adjustment=0){
    const bedtime=Math.max(22*60,c.clock), wake=alarms[c.alarm];
    const sleep=Math.min(12*60,Math.max(0,1440+wake-bedtime));
-   const need=480+(c.pushed?75:0);
+   const need=480+(c.pushed?75:0)+normal(adjustment,-30,30,0);
    const debt=normal(c.sleepDebt+need-sleep,0,960,0);
    return {bedtime,wake,sleep,debt,penalty:Math.min(3,Math.floor(debt/90))};
  }
- function next(s){
+ function next(s,sleepAdjustment=0){
    const c=init(s),today=dayOf(s);
    if(today<=c.ownerDay)return "";
-   const old=c.ownerDay,sleep=sleepResult(c);
+   const old=c.ownerDay,sleep=sleepResult(c,sleepAdjustment);
    c.history.push({day:old,work:c.work,personal:c.personal,sleep:sleep.sleep,late:c.pushed,ate:c.ate,walked:c.walked});
    if(c.history.length>14)c.history.shift();
    c.clock=c.started=sleep.wake;c.ownerDay=today;c.entries=[];c.work=0;c.personal=0;
@@ -135,8 +135,8 @@ const VibeDay=(()=>{
    const energyLost=energy-s.energy;
    return "Подъём "+clockText(c.clock)+". Сон: "+duration(sleep.sleep)+"."+(energyLost?" Из-за недосыпа −"+energyLost+" энергии.":"")+(today%7===1&&c.history.length>=7?" Недельный итог готов в ежедневнике.":"");
  }
- function summary(s){
-   const c=init(s),day=dayOf(s),visual=day+Math.floor(c.clock/1440),w=calendar(visual),tomorrow=calendar(visual+1),expected=sleepResult(c);
+ function summary(s,sleepAdjustment=0){
+   const c=init(s),day=dayOf(s),visual=day+Math.floor(c.clock/1440),w=calendar(visual),tomorrow=calendar(visual+1),expected=sleepResult(c,sleepAdjustment);
    const latestWeekStart=Math.floor((day-1)/7)*7+1, previous=c.history.filter(d=>object(d)&&d.day>=Math.max(1,latestWeekStart-7)&&d.day<latestWeekStart);
    const weekReport=previous.length?{days:previous.length,fromDay:previous[0].day,toDay:previous[previous.length-1].day,
      workHours:Math.round(previous.reduce((t,e)=>t+normal(e.work,0,1440,0),0)/6)/10,

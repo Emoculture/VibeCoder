@@ -401,3 +401,98 @@ main[data-tab=jobs] .card.listing-switch{background:#273830;border-color:#718069
  .rail-actions button{min-height:44px;background:#273e33;color:#dce7cf;border-color:#587365;border-radius:5px;font-size:12px}
  .rail-actions button span{display:inline-block;width:6px;height:6px;margin-inline:4px 2px;border-top:1.5px solid #f1d998;border-right:1.5px solid #f1d998;transform:rotate(45deg);vertical-align:.12em}
 }
+
+/* The career map reads like a marked-up page from the studio notebook. */
+.card.roadbook{--route:#bde8a4;--ink:#1d3329;position:relative;overflow:hidden;padding:0;background:#1a2a27;border-color:#51684c}
+.roadbook[data-color="amber"]{--route:#f2ca93;border-color:#786245}
+.roadbook[data-color="lilac"]{--route:#d9c5fb;border-color:#665878}
+.roadbook-head{display:block;position:relative;isolation:isolate;padding:19px 74px 16px 16px;min-height:110px;border-bottom:1px solid #e8eed92c;background:linear-gradient(125deg,#52664a58,#27433b4d),repeating-linear-gradient(0deg,#aebf8a18 0 1px,transparent 1px 21px)}
+.roadbook-head .eyebrow{color:var(--route)}
+.roadbook-head h2{color:#fbf1d8;margin:6px 0;font-size:clamp(23px,5.6vw,32px);line-height:1.04}
+.roadbook-head p,.roadbook-step p,.roadbook-hint{margin:0;color:#d9e1d1;font-size:13px;line-height:1.45}
+.roadbook-stamp{position:absolute;right:13px;top:17px;border:1px solid var(--route);border-radius:7px;padding:4px 8px;line-height:1.4;color:var(--route);font-weight:850;font-variant-numeric:tabular-nums;transform:rotate(5deg)}
+.roadbook-stamp small{margin-left:2px;opacity:.84;font-size:11px}
+.roadbook-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 12px 0}
+.roadbook-paths button{padding:7px 3px;line-height:1.1;min-height:41px;font-size:12px;white-space:normal}
+.roadbook-paths .primary,.roadbook .roadbook-link:hover{background:var(--route);color:var(--ink);border-color:var(--route)}
+.roadbook-hint{padding:11px 14px 0}
+.roadbook-route{list-style:none;margin:0;padding:13px 12px 10px 14px}
+.roadbook-route li{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;padding:0 0 12px}
+.roadbook-route li:not(:last-child)::before{position:absolute;content:"";left:13px;top:23px;bottom:0;border-left:1px dashed #c9dbc477}
+.roadbook-node{position:relative;display:grid;place-items:center;align-self:start;margin-top:3px;width:27px;height:27px;border:1px solid #8a9a82;border-radius:50%;font:750 11px/1 system-ui,sans-serif;color:#d2dbc8;background:#22362e}
+.roadbook-next .roadbook-node,.roadbook-done .roadbook-node{border-color:var(--route);color:var(--route)}
+.roadbook-done .roadbook-node{background:var(--route);color:var(--ink)}
+.roadbook-step{padding:8px 10px 10px;border:1px solid #c0d0b72c;border-radius:10px;background:#263a31}
+.roadbook-next .roadbook-step{border-color:var(--route)}
+.roadbook-step-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:3px 10px}
+.roadbook-step h3{margin:0;color:#fbf1d8;font-size:14px}
+.roadbook-step-head span{font-size:11px;color:var(--route)}
+.roadbook-step p{margin:5px 0}
+.roadbook-step progress{appearance:none;display:block;width:100%;height:4px;margin:9px 0;background:#142620;border:0;border-radius:999px;overflow:hidden;accent-color:var(--route)}
+.roadbook-step progress::-webkit-progress-bar{background:#142620}
+.roadbook-step progress::-webkit-progress-value{background:var(--route);border-radius:999px}
+.roadbook-step progress::-moz-progress-bar{background:var(--route)}
+.roadbook .roadbook-link{min-height:35px;padding:4px 8px;font-size:12px}
+@media(min-width:950px){.roadbook-head{padding-left:22px}.roadbook-route{padding-inline:19px}}
+
+.card.team-board{padding:0;overflow:hidden;border-color:#58746e;background:#172b30}
+.team-board header{display:block;padding:17px 15px 15px;border-bottom:1px solid #adf3e02b;background:linear-gradient(130deg,#215551,#22293c);color:#e6fff7}
+.team-board header .eyebrow,.team-board .eyebrow{color:#a7e4d7}
+.team-board header h2{margin:4px 0 6px;font-size:clamp(22px,6vw,32px);line-height:1.04}
+.team-board header p,.team-brief p{color:#e0e9df;font-size:13px;line-height:1.44;margin:3px 0 8px}
+.team-inner{padding:12px}
+.team-inner .eyebrow{margin-bottom:5px}
+.team-products,.team-scopes{gap:5px;margin:0 0 12px}
+.team-products button,.team-scopes button{min-height:38px;line-height:1.14;font-size:12px}
+.team-brief{border-radius:11px;border:1px solid #54766f;background:#243a3b;padding:12px}
+.team-brief h3,.team-bid h4{margin:0 0 5px;color:#edffef}
+.team-bids{display:grid;gap:7px;margin-top:12px}
+.team-bid{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:start;padding:9px;border:1px solid #709b9355;border-radius:8px;background:#1a3033}
+.team-bid h4{margin-bottom:0}
+.team-bid small{color:#bfdbd1}
+.team-bid .decision{margin:0;padding:4px 0 0}
+.team-initial{display:grid;place-items:center;min-height:32px;border-radius:50%;background:#a3cebb;color:#183937;font-weight:840;font-size:11px}
+.team-phases,.team-checks{list-style:none;padding:0}
+.team-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.team-phases li{padding:5px 3px;text-align:center;border-radius:5px;border:1px solid #51736e;line-height:1.14;font-size:11px}
+.team-phases li[data-step=current],.team-installed{background:#a7deca;color:#203e39;font-weight:760}
+.team-phases li[data-step=done]{color:#a7deca}
+.team-checks li{display:flex;justify-content:space-between;align-items:center;gap:9px;margin:4px 0;padding:5px 0;border-bottom:1px dashed #7ea39670;font-size:12px}
+.team-checks b{color:#c1e6d9;text-align:right;font-size:10px}
+.team-board .team-installed{color:#203e39;padding:5px 7px;border-radius:5px}
+.team-history{margin-top:11px;padding:8px;border:1px solid #51736e;border-radius:8px}
+.team-history summary{cursor:pointer;color:#d4ede4;font-size:13px;font-weight:750}
+.team-history p{font-size:12px}
+
+.cycle-board{margin:12px 0;padding:12px;border:1px solid #9fa47ad0;border-radius:10px;background:linear-gradient(145deg,#334138,#202f29)}
+.cycle-board .eyebrow{color:#d8dfaa}
+.cycle-title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}
+.cycle-board h3,.cycle-board h4{margin:0;color:#f8efd9}
+.cycle-board p,.cycle-board blockquote{margin:6px 0;color:#dce7d7;font-size:13px;line-height:1.42}
+.cycle-board blockquote{border-left:2px solid #c6d19f;padding-left:9px}
+.cycle-steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:10px 0}
+.cycle-steps li{border:1px solid #667d63;border-radius:5px;text-align:center;padding:5px 2px;font-size:10px;color:#cad2b6}
+.cycle-steps li[data-state=current]{background:#cfdda8;color:#23372d;font-weight:800}
+.cycle-steps li[data-state=done]{color:#e4ecb2}
+.cycle-request{margin-top:7px;padding:8px 0 0;border-top:1px solid #aeb9954c}
+
+.card.housing-board{border-color:#9c8062;background:repeating-linear-gradient(0deg,#eacb9c0b 0 1px,transparent 1px 21px),#3b372d}
+.housing-board .eyebrow{color:#f5cca0}
+.housing-board p{font-size:13px;line-height:1.42}
+.housing-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px;margin-top:12px}
+.housing-options section{padding:10px;border:1px solid #9c8062;border-radius:8px;background:#302d26}
+.housing-options h3{margin:4px 0;color:#ffebcf;font-size:15px}
+.housing-price{font-size:17px;font-weight:800;color:#f5cca0}
+.housing-price small{font-size:11px;color:#e3c9b0}
+.housing-options .decision button{width:100%;text-align:left}
+
+.attention-board h2{margin-bottom:5px}
+.attention-board ul{padding:0;margin:6px 0 10px;list-style:none}
+.attention-board li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #87a08d4d}
+.attention-board li span{min-width:0;overflow-wrap:anywhere}
+.attention-board li strong,.attention-board li small{display:block}
+.attention-board li strong{font-size:.84rem}
+.attention-board li small{font-size:.74rem;line-height:1.35;color:#c5d5c6}
+button.agenda-jump{min-height:40px;padding:4px 8px;flex-shrink:0;font-size:.75rem}
+.agenda-event button.agenda-jump{display:block;margin-top:6px}
+:is(.rent-board h2,.housing-board h2,.team-board h2,.cycle-board h3,.service-beacon h3)[tabindex="-1"]:focus{outline:2px solid #e8ca85;outline-offset:4px;scroll-margin-top:12px}

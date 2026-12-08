@@ -32,11 +32,11 @@ const VibeAgenda=(()=>{
  }
  function upcoming(s,{money=[],extra=[],shiftNames=[]}={}){
    const a=init(s), days=Array.from({length:7},(_,i)=>({day:s.day+i,events:[],pin:null})), seen=new Set();
-   function add(day,kind,label,detail=""){
+   function add(day,kind,label,detail="",route=""){
      if(!int(day)||day<s.day||day>s.day+6||typeof label!=="string")return;
-     const key=JSON.stringify([day,kind,label,detail]);
+     const key=JSON.stringify([day,kind,label,detail,route]);
      if(seen.has(key))return;
-     seen.add(key);days[day-s.day].events.push({kind,label,detail});
+     seen.add(key);days[day-s.day].events.push({kind,label,detail,...(route?{route}:{})});
    }
    for(const project of [s.project,s.parked]){
      if(!project||!project.deadline)continue;
@@ -45,7 +45,7 @@ const VibeAgenda=(()=>{
    for(const o of s.market?.offers||[])add(o.expires,"offer","Ответить на предложение","Биржа");
    for(const x of money){
      if(!Number.isSafeInteger(x.amount)||x.amount===0)continue;
-     add(x.day,x.amount<0?"expense":"income",x.label,(x.amount<0?"−":"+")+Math.abs(x.amount).toLocaleString("ru-RU")+" ₽");
+     add(x.day,x.amount<0?"expense":"income",x.label,(x.amount<0?"−":"+")+Math.abs(x.amount).toLocaleString("ru-RU")+" ₽",x.rent?"rent":"");
    }
    const shift=shiftNames[s.worklife?.regular];
    for(const d of days){
@@ -56,7 +56,7 @@ const VibeAgenda=(()=>{
      }
    }
    for(const p of Object.values(s.pay?.pending||{}))if(p)add(p.day,"arrival",p.name||"Заказанный ИИ","Ожидается активация");
-   for(const x of extra)add(x.day,x.kind||"deadline",x.label,x.detail||"");
+   for(const x of extra)add(x.day,x.kind||"deadline",x.label,x.detail||"",x.route||"");
    const priority=["deadline","offer","expense","income","shift","arrival"];
    for(const d of days)d.events.sort((a,b)=>priority.indexOf(a.kind)-priority.indexOf(b.kind)||a.label.localeCompare(b.label,"ru"));
    return days;
