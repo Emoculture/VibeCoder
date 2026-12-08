@@ -1,0 +1,40 @@
+name: Publish verified VibeCoder 0.4.0
+on:
+  push:
+    branches:
+      - release/publish-v0.4.0
+permissions:
+  contents: write
+concurrency: vibecoder-v040-release
+jobs:
+  publish:
+    if: github.repository == 'Emoculture/VibeCoder' && github.ref == 'refs/heads/release/publish-v0.4.0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Confirm staged release files and checksums
+        working-directory: release
+        env:
+          TARGET: a2bbf5ddfb4bceee27623cf1082b1d0a9d5a59b7
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]
+          sha256sum --strict -c VibeCoder-0.4.0-SHA256.txt
+          unzip -tq Vibecoder-0.4.0.apk
+          unzip -tq VibeCoder-0.4.0-windows-x64.zip
+          for file in Vibecoder-0.4.0.apk VibeCoder-0.4.0-windows-x64.zip; do
+            [[ $(stat -c %s "$file") -le 750000000 ]]
+          done
+      - name: Publish both platforms together without changing prior releases
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: a2bbf5ddfb4bceee27623cf1082b1d0a9d5a59b7
+        run: |
+          set -euo pipefail
+          expected="$(gh api 'repos/Emoculture/VibeCoder/git/ref/heads/main' --jq '.object.sha')"
+          [[ "$expected" == "$TARGET" ]]
+          gh release create v0.4.0 Vibecoder-0.4.0.apk VibeCoder-0.4.0-windows-x64.zip VibeCoder-0.4.0-SHA256.txt --target "$TARGET" --title "Вайбкодер 0.4.0 · Жизнь вне IDE" --notes-file notes-v0.4.0.md --latest
+          gh release view v0.4.0 --json tagName,isDraft,assets,url
