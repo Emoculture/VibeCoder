@@ -1,0 +1,2 @@
+78041dcc54fdab2083f497ea19bd9d21ed6dca55bbb21af5466fd79a65cfbbe7  Vibecoder-0.5.0.apk
+92cd84b763834a8e581167a5574d06b0a01a6907378d16aa1e7733ef2ff6c272  VibeCoder-0.5.0-windows-x64.zip
